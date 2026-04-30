@@ -48,9 +48,12 @@ export default function Toolbar({ onAddPostit, onAddText, onUploadImage, onOpenG
         <span>Texte</span>
       </button>
 
-      <button className="tool-btn" onClick={() => fileInputRef.current?.click()} title="Téléverser une image">
+      <button className="tool-btn tool-btn-image" onClick={() => fileInputRef.current?.click()} title="Téléverser une image (ou colle avec Cmd+V / Ctrl+V)">
         <span className="tool-icon">写</span>
-        <span>Image</span>
+        <span className="tool-text">
+          <span>Image</span>
+          <span className="tool-hint">⌘V pour coller</span>
+        </span>
       </button>
       <input
         ref={fileInputRef}

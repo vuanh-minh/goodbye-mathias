@@ -14,6 +14,7 @@ const STORAGE_KEY = 'goodbye-mathias-username'
 export default function App() {
   const [username, setUsername] = useState(() => localStorage.getItem(STORAGE_KEY) || '')
   const [giphyOpen, setGiphyOpen] = useState(false)
+  const [uploadStatus, setUploadStatus] = useState(null) // null | 'uploading' | 'success' | 'error'
   const { items, loading, error, addItem, updateItem, deleteItem, uploadImage } = useCanvas()
   const { onlineUsers, cursors, sendCursor, mySessionId } = usePresence(username)
 
@@ -63,8 +64,13 @@ export default function App() {
   }
 
   const handleUploadImage = async (file) => {
+    setUploadStatus('uploading')
     const url = await uploadImage(file, username)
-    if (!url) return
+    if (!url) {
+      setUploadStatus('error')
+      setTimeout(() => setUploadStatus(null), 2500)
+      return
+    }
     const pos = randomPosition(500)
     addItem({
       type: 'image',
@@ -76,7 +82,37 @@ export default function App() {
       rotation: pos.rotation,
       author_name: username
     })
+    setUploadStatus('success')
+    setTimeout(() => setUploadStatus(null), 1800)
   }
+
+  // Coller depuis le presse-papier (Cmd+V / Ctrl+V) : upload automatique de l'image
+  useEffect(() => {
+    if (!username) return
+    const onPaste = (e) => {
+      // On ignore les paste dans les champs texte (post-it, recherche GIPHY, pseudo)
+      const t = e.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+
+      const items = e.clipboardData?.items
+      if (!items || items.length === 0) return
+
+      // On cherche le premier item de type image dans le presse-papier
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const file = it.getAsFile()
+          if (file) {
+            e.preventDefault()
+            handleUploadImage(file)
+          }
+          return
+        }
+      }
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [username])
 
   const handlePickGif = (gif) => {
     const pos = randomPosition()
@@ -173,6 +209,15 @@ export default function App() {
         onClose={() => setGiphyOpen(false)}
         onPickGif={handlePickGif}
       />
+
+      {/* Toast d'upload (paste ou fichier) */}
+      {uploadStatus && (
+        <div className={`upload-toast toast-${uploadStatus}`}>
+          {uploadStatus === 'uploading' && <><span className="kanji">送</span> Envoi de l'image…</>}
+          {uploadStatus === 'success' && <><span className="kanji">完</span> Image ajoutée</>}
+          {uploadStatus === 'error' && <><span className="kanji">×</span> Erreur d'upload</>}
+        </div>
+      )}
     </div>
   )
 }

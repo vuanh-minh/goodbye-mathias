@@ -632,6 +632,61 @@ button {
 }
 
 /* ============================================
+   Toast d'upload (presse-papier ou fichier)
+============================================ */
+.upload-toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--sumi);
+  color: #FFFCF5;
+  padding: 12px 20px;
+  border-radius: 4px;
+  font-family: var(--font-jp-sans);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow-lift);
+  z-index: 50;
+  animation: toastIn 200ms ease-out;
+}
+
+.upload-toast .kanji {
+  font-family: var(--font-jp);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--kin);
+}
+
+.upload-toast.toast-success .kanji { color: #8FD68F; }
+.upload-toast.toast-error {
+  background: var(--shu-dark);
+}
+.upload-toast.toast-error .kanji { color: #FFFCF5; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Hint "⌘V pour coller" sous le bouton Image */
+.tool-btn-image .tool-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tool-hint {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  font-family: var(--font-jp-sans);
+}
+
+/* ============================================
    Carrousel des photos
 ============================================ */
 .carousel {
