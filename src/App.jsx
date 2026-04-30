@@ -5,6 +5,7 @@ import GiphyModal from './components/GiphyModal.jsx'
 import NameGate from './components/NameGate.jsx'
 import PhotoCarousel from './components/PhotoCarousel.jsx'
 import { useCanvas } from './hooks/useCanvas.js'
+import { usePresence } from './hooks/usePresence.js'
 import { supabaseConfigured } from './lib/supabase.js'
 import { DEFAULT_PHOTOS } from './lib/defaultPhotos.js'
 
@@ -14,6 +15,7 @@ export default function App() {
   const [username, setUsername] = useState(() => localStorage.getItem(STORAGE_KEY) || '')
   const [giphyOpen, setGiphyOpen] = useState(false)
   const { items, loading, error, addItem, updateItem, deleteItem, uploadImage } = useCanvas()
+  const { onlineUsers, cursors, sendCursor, mySessionId } = usePresence(username)
 
   // Photos par défaut + items synchronisés depuis Supabase
   // Les photos par défaut viennent en premier (en arrière-plan visuel) puis les contributions
@@ -121,6 +123,22 @@ export default function App() {
           </div>
         </div>
         <div className="header-right">
+          {/* Pastilles des utilisateurs connectés (style Figma) */}
+          <div className="online-pills" title={`${onlineUsers.length} en ligne`}>
+            {onlineUsers.slice(0, 6).map(u => (
+              <div
+                key={u.sessionId}
+                className={`online-pill ${u.sessionId === mySessionId ? 'is-me' : ''}`}
+                style={{ background: u.color }}
+                title={u.name + (u.sessionId === mySessionId ? ' (toi)' : '')}
+              >
+                {u.name.slice(0, 1).toUpperCase()}
+              </div>
+            ))}
+            {onlineUsers.length > 6 && (
+              <div className="online-pill more">+{onlineUsers.length - 6}</div>
+            )}
+          </div>
           {loading && <span className="status">Chargement…</span>}
           {error && <span className="status error">{error}</span>}
           {!loading && !error && (
@@ -135,6 +153,8 @@ export default function App() {
           onUpdate={updateItem}
           onDelete={deleteItem}
           currentUser={username}
+          cursors={cursors}
+          onCursorMove={sendCursor}
         />
       </main>
 

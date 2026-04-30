@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import CanvasItem from './CanvasItem.jsx'
+import Cursors from './Cursors.jsx'
 
 // Canvas infini avec pan (déplacement) et zoom (molette) façon Figma
-export default function Canvas({ items, onUpdate, onDelete, currentUser }) {
+// + curseurs des autres utilisateurs en temps réel
+export default function Canvas({ items, onUpdate, onDelete, currentUser, cursors, onCursorMove }) {
   const containerRef = useRef(null)
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 })
   const [isPanning, setIsPanning] = useState(false)
@@ -39,11 +41,24 @@ export default function Canvas({ items, onUpdate, onDelete, currentUser }) {
     panStart.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
   }
 
-  const onPanMove = (e) => {
-    if (!isPanning) return
-    const dx = e.clientX - panStart.current.x
-    const dy = e.clientY - panStart.current.y
-    setView(v => ({ ...v, x: panStart.current.vx + dx, y: panStart.current.vy + dy }))
+  // Combine le pan + le suivi du curseur pour la diffusion temps réel
+  const onMouseMove = (e) => {
+    // Si on est en train de panoramiquer, on déplace la vue
+    if (isPanning) {
+      const dx = e.clientX - panStart.current.x
+      const dy = e.clientY - panStart.current.y
+      setView(v => ({ ...v, x: panStart.current.vx + dx, y: panStart.current.vy + dy }))
+    }
+    // Diffusion de la position du curseur (en coordonnées monde)
+    if (onCursorMove && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect()
+      const sx = e.clientX - rect.left
+      const sy = e.clientY - rect.top
+      // écran -> monde : on annule le pan + le zoom
+      const wx = (sx - view.x) / view.zoom
+      const wy = (sy - view.y) / view.zoom
+      onCursorMove(wx, wy)
+    }
   }
 
   const stopPan = () => setIsPanning(false)
@@ -56,7 +71,7 @@ export default function Canvas({ items, onUpdate, onDelete, currentUser }) {
       ref={containerRef}
       className={`canvas-root ${isPanning ? 'panning' : ''}`}
       onMouseDown={startPan}
-      onMouseMove={onPanMove}
+      onMouseMove={onMouseMove}
       onMouseUp={stopPan}
       onMouseLeave={stopPan}
     >
@@ -84,6 +99,9 @@ export default function Canvas({ items, onUpdate, onDelete, currentUser }) {
           />
         ))}
       </div>
+
+      {/* Curseurs des autres utilisateurs (rendus en coordonnées écran pour rester nets) */}
+      {cursors && <Cursors cursors={cursors} view={view} />}
 
       {/* Indicateur de zoom + bouton recentrer */}
       <div className="canvas-hud">
