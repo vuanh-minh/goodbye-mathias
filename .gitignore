@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+*.log
+
+# Dossier source des photos (le doublon utile est dans public/pictures)
+/pictures
